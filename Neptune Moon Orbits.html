@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neptune Moon Orbits</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, a thing to explore
+   IDEA a desktop orrery of Neptune, with its moons in a specimen tray
+   PICTURE the live 3D system, filling the screen
+   COLOUR black water ground, Neptune azure, aqua = with the spin, coral = backwards
+   TYPE Archivo, narrow for names
+   LAYOUT stage left and panel right; phone: title, stage, panel */
+:root{color-scheme:dark;--bg:#020a10;--panel:#071822;--line:#1d3a48;--ink:#eaf5f8;--dim:#a3bdc8;--pro:#62d3d6;--ret:#ff7d55}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 13px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--dim)}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:#03131c;border-color:var(--ink);font-weight:600}
+[hidden]{display:none!important}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+header button{padding:0 11px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px}
+h1{white-space:nowrap;font-size:20px;line-height:1.05;margin:0;font-weight:650;font-stretch:85%}
+.row{display:flex;gap:6px}
+#stage{position:relative;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;font-size:14px;line-height:18px;font-stretch:82%;font-weight:500;white-space:nowrap;text-shadow:0 0 4px #000,0 0 4px #000;will-change:transform}
+#labels .sel{font-weight:700;color:#fff}
+#hint{position:absolute;left:16px;right:16px;top:4px;font-size:13px;color:var(--dim);pointer-events:none}
+#hint i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+#hint b{font-weight:400;margin-right:12px;white-space:nowrap}
+#orbReal{position:absolute;right:16px;bottom:12px}#orbReal[aria-pressed=false]{background:var(--panel)}
+#panel{background:var(--panel);border-top:1px solid var(--line);padding:10px 0 max(10px,env(safe-area-inset-bottom));max-height:52vh;overflow-y:auto}
+.pad{padding:0 16px}
+#views{overflow-x:auto;scrollbar-width:none}#views button{flex:1 0 auto}
+#time{display:flex;align-items:center;gap:12px;margin-top:8px}
+#time label{flex:1;display:grid;font-size:13px;color:var(--dim)}
+input[type=range]{width:100%;height:24px;margin:0;accent-color:var(--pro)}
+#play{width:84px}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}
+#chips button{flex:none;padding:0 11px;font-stretch:82%;font-size:15px}
+#chips button::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px}
+#card h2{margin:0;font-size:25px;line-height:1.1;font-stretch:85%}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top .row button{width:44px;padding:0;font-size:20px}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px;margin:8px 0}
+dt{font-size:13px;color:var(--dim);line-height:1.2}dd{margin:0;font-size:15px;font-weight:600;line-height:1.25}
+#card{padding-top:6px}#card h2.psp{font-size:20px;white-space:nowrap}
+#card p{margin:6px 0 10px;font-size:15px;max-width:60ch}
+#note{font-size:13px;color:var(--dim);margin:8px 0 0}
+#uiOn{display:none;position:absolute;right:12px;top:12px;background:#071822b0}
+.clean #uiOn{display:block}.clean header,.clean #panel,.clean #hint,.clean #orbReal,.clean #lens{display:none!important}.clean #labels{visibility:hidden}
+.clean #app{display:block}.clean #stage{height:100%}
+@media(max-width:480px){h1 span{display:none}header button{padding:0 8px}header{padding-inline:14px}header .row{gap:5px}}
+@media(max-width:384px){h1{display:none}header .row{flex:1}header .row button{flex:1}}
+#lens{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle closest-side,transparent 94%,#9db4bf 94.4%,#26343c 95.4%,#0b1216 99%,#04090c 100%)}
+#lens::before,#lens::after{content:"";position:absolute;left:50%;top:50%;background:#ffffff70}
+#lens::before{width:1px;height:22px;margin:-11px 0 0}#lens::after{height:1px;width:22px;margin:0 0 0 -11px}
+#tg{overflow-x:auto;scrollbar-width:none;margin:8px 0}#tg button{flex:none;font-stretch:82%;font-size:15px}
+#acts{flex-wrap:wrap}
+@media(min-width:820px){
+#tg{flex-wrap:wrap}
+#app{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 350px}
+header{grid-column:1/-1;padding:12px 20px;border-bottom:1px solid var(--line)}h1{font-size:32px}
+#panel{border:0;border-left:1px solid var(--line);max-height:none;padding-top:16px;display:flex;flex-direction:column}
+#views{flex-wrap:wrap}#views button{flex:1 0 45%}
+#chips{flex:none;flex-wrap:wrap;padding-block:16px}dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+#note{margin-top:auto}#hint{left:20px;top:12px}}
+@media(max-height:560px) and (max-width:819px){#note{display:none}}
+</style></head><body>
+<div id="app">
+<header><h1>Neptune<span>’s 16 moons</span></h1><div class="row"><button id="mOrbits" aria-pressed="true">Orbits</button><button id="mShapes" aria-pressed="false">Shapes</button><button id="mGround" aria-pressed="false">Surface</button><button id="uiOff">UI off</button></div></header>
+<div id="stage"><canvas id="gl" aria-label="3D model of Neptune and its moons. Drag to turn, pinch or scroll to zoom."></canvas><div id="lens" hidden></div><div id="labels"></div><div id="hint"></div><button id="uiOn">UI on</button><button id="orbReal" aria-pressed="false">Real size</button></div>
+<section id="panel">
+ <div id="orbitCtl" class="pad">
+  <div id="views" class="row"><button data-r="122000">Inner 7</button><button data-r="390000">Triton</button><button data-r="9000000">Nereid</button><button data-r="72000000">Outer</button></div>
+  <div id="time"><button id="play">Pause</button><label for="speed"><span id="rate"></span><input id="speed" type="range" min="-2" max="2" step="0.1" value="0"></label></div>
+ </div>
+ <div id="shapeCtl" class="pad row"><button id="same" aria-pressed="true">Same size</button><button id="real" aria-pressed="false">True size</button></div>
+ <div id="card" class="pad" hidden></div>
+ <div id="chips"></div>
+ <p id="note" class="pad"></p>
+</section>
+</div>
+<script>{
+const $=q=>document.querySelector(q),TAU=Math.PI*2,rad=x=>x*Math.PI/180;
+// name, mean diameter km, a km, period d, incl, ecc, found, node, peri, ellipsoid axes km (or null), tint, sure?, note. "eq" = measured from Neptune's equator
+const M=[
+['Naiad',66,48228,.2944,4.728,.00014,1989,40,0,[96,60,52],[.50,.50,.52],1,'A long, thin potato. Voyager 2 saw its outline but no surface detail, so the craters are imagined.'],
+['Thalassa',82,50075,.3115,.168,.00019,1989,0,130,[108,100,52],[.50,.49,.48],1,'Flattened like a thick pebble. Its outline comes from Voyager 2; the craters are imagined.'],
+['Despina',150,52526,.3347,.039,.00027,1989,0,245,[180,148,128],[.48,.49,.50],1,'A lumpy egg. Its outline comes from Voyager 2; the craters are imagined.'],
+['Galatea',176,61953,.4287,.01,.0002,1989,0,20,[204,184,144],[.49,.48,.47],1,'An irregular, slightly squashed lump. Its outline comes from Voyager 2; the craters are imagined.'],
+['Larissa',194,73548,.5547,.214,.00121,1981,0,300,[216,204,168],[.50,.50,.49],1,'Irregular and heavily cratered. Voyager 2 saw its outline and its largest marks; exact crater places are imagined.'],
+['Hippocamp',34.8,105283,.9501,.002,.00001,2013,0,215,null,[.47,.48,.51],0,'The “newly discovered moon” S/2004 N 1 in your picture, now named. Never seen as more than a dot, so this shape is a guess.'],
+['Proteus',420,117647,1.1223,.042,.00047,1989,0,95,[436,416,402],[.46,.45,.44],1,'A box-like body with flat faces and one giant crater, Pharos. About as big as a moon can be without pulling itself round.'],
+['Triton',2705,354758,5.8769,156.834,.00001,1846,20,330,[2705,2705,2705],[.86,.80,.76],1,'The only round moon: a pinkish polar cap, dark streaks from its geysers and dimpled “cantaloupe” ground. It orbits backwards.'],
+['Nereid',340,5513782,360.13,7.108,.75067,1949,335,15,[352,340,328],[.70,.70,.70],0,'Probably close to round and only mildly stretched. No spacecraft has seen its surface, so the detail is a guess.'],
+['Halimede',61,16590500,1879.08,119.6,.521,2002,40,60,null,[.52,.52,.53],0,'Only ever seen as a point of light. Its size is an estimate and its shape a guess.'],
+['Sao',40,22239900,2912.72,50.2,.296,2002,60,70,null,[.55,.48,.43],0,'Only ever seen as a point of light. Its size is an estimate and its shape a guess.'],
+['S/2002 N 5',38,23414700,3156.56,46.3,.433,2002,150,200,null,[.53,.49,.45],0,'First seen in 2002, lost, and confirmed in 2024. It has no name yet, and this shape is a guess.'],
+['Laomedeia',40,23499900,3171.33,36.9,.419,2002,280,130,null,[.50,.50,.49],0,'Only ever seen as a point of light. Its size is an estimate and its shape a guess.'],
+['Psamathe',38,47646600,9149.51,127.8,.413,2003,310,150,null,[.49,.46,.44],0,'A far-out backwards moon that takes 25 years to go round once. This shape is a guess.'],
+['Neso',60,49897800,9794.71,128.4,.455,2002,85,290,null,[.55,.46,.41],0,'So far out that one orbit lasts almost 27 years. Its size is an estimate and its shape a guess.'],
+['S/2021 N 1',25,50700200,10036.65,135.2,.503,2021,200,40,null,[.50,.48,.47],0,'The farthest known moon of any planet, announced in 2024. It has no name yet, and this shape is a guess.']
+].map((m,i)=>({i,name:m[0],d:m[1],a:m[2],P:m[3],inc:m[4],e:m[5],yr:m[6],node:rad(m[7]),peri:rad(m[8]),ax:m[9],tint:m[10],sure:m[11],note:m[12],eq:i<8,ret:m[4]>90,apo:m[2]*(1+m[5]),M0:i<8?0:i*2.1}));
+const PRO=[.385,.827,.839],RET=[1,.49,.333];
+// PSP telescopes (fictional): circular orbits halfway between two moons' average distances; period from Neptune's gravity
+const craft=(i,name,p,q,inc,eq,col,css,view,aim,o)=>{const a=(p.a+q.a)/2;return{i,name,craft:1,d:3000,a,apo:a,e:0,inc,eq,node:0,peri:0,ret:false,M0:4.2,P:TAU*Math.sqrt(a**3/6.8365e6)/86400,col,css,view,aim,...o}};
+const C=[craft(16,'PSP NeptuneScope',M[6],M[7],38,true,[.30,.56,1],'#4d8fff',390000,Math.PI,{M0:1.2,between:'Proteus and Triton',targets:'Naiad, Thalassa, Despina, Galatea, Larissa, Hippocamp, Proteus, Triton',job:'Observe Neptune’s atmosphere, rings and inner moons.'}),
+craft(17,'PSP DeepMoonScope',M[8],M[9],12,false,[.70,.45,1],'#b273ff',15500000,0,{between:'Nereid and Halimede',targets:'Nereid, Halimede, Sao, S/2002 N 5, Laomedeia, Psamathe, Neso, S/2021 N 1',job:'Study the distant moons. Halimede’s stretched orbit dips inside this one, so it sometimes comes closer to Neptune than the telescope.'})];
+const ALL=[...M,...C];
+
+// ---------- small maths (3x3 row-major)
+const mul=(a,b)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j]);return r};
+const ap=(m,v)=>[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
+const rx=t=>{const c=Math.cos(t),s=Math.sin(t);return[1,0,0,0,c,-s,0,s,c]},ry=t=>{const c=Math.cos(t),s=Math.sin(t);return[c,0,s,0,1,0,-s,0,c]},rz=t=>{const c=Math.cos(t),s=Math.sin(t);return[c,-s,0,s,c,0,0,0,1]};
+const tp=m=>[m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]];
+const sst=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const TILT=rx(rad(28.3));
+for(const m of ALL){m.R=mul(mul(rz(m.node),rx(rad(m.inc))),rz(m.peri));if(m.eq)m.R=mul(TILT,m.R)}
+const onOrbit=(m,E)=>ap(m.R,[Math.cos(E)-m.e,Math.sqrt(1-m.e*m.e)*Math.sin(E),0]);
+const kepler=(m,t)=>{let A=(m.M0+TAU*t/m.P)%TAU,E=m.e>.6?Math.PI:A;for(let k=0;k<12;k++)E-=(E-m.e*Math.sin(E)-A)/(1-m.e*Math.cos(E));return E};
+
+// ---------- GL
+const cv=$('#gl'),gl=cv.getContext('webgl',{antialias:true,alpha:false});
+if(!gl){$('#hint').textContent='This browser could not start 3D graphics (WebGL). Try another browser.'}
+else{
+const prog=(v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
+ gl.linkProgram(p);const o={p};for(const[k,n]of[['Uniform',gl.ACTIVE_UNIFORMS],['Attrib',gl.ACTIVE_ATTRIBUTES]])for(let i=0;i<gl.getProgramParameter(p,n);i++){const q=gl['getActive'+k](p,i).name;o[q]=gl['get'+k+'Location'](p,q)}return o};
+const body=prog(`attribute vec3 P,N;attribute float S;uniform mat3 R;uniform vec4 T;uniform vec4 K;varying vec3 o,n,v;varying float s;
+void main(){o=P;s=S;n=R*N;v=R*P;vec3 q=T.xyz+v*T.w;gl_Position=K.w>.5?vec4(q.x*K.x,q.y*K.y,-q.z*.1,1.):vec4(q.x*K.x,q.y*K.y,-q.z*1.001-.02,-q.z);}`,
+`precision highp float;varying vec3 o,n,v;varying float s;uniform mat3 R;uniform vec3 C,Lt;uniform float kind,fine,dim;
+float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float cell(vec3 x){vec3 i=floor(x),f=fract(x);float d=1.;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)for(int c=-1;c<=1;c++){vec3 g=vec3(float(a),float(b),float(c));vec3 r=g+.2+.6*vec3(h(i+g),h(i+g+31.),h(i+g+57.))-f;d=min(d,dot(r,r));}return d;}
+void main(){vec3 N=normalize(n),L=Lt,c=C;vec3 p=o;
+if(kind>5.5){float far=length(v),k1=1.-smoothstep(5.,30.,far),k2=1.-smoothstep(1.5,9.,far);float a=ns(p*.35)*.45+ns(p*1.7)*.3+(k1>0.?ns(p*7.)*k1:.5)*.25;
+ vec3 q=p*2.6,q2=p*13.;float e=.03,z=ns(q),z2=ns(q2);vec3 g=(vec3(ns(q+vec3(e,0,0)),ns(q+vec3(0,e,0)),ns(q+vec3(0,0,e)))-z)/e*.16*k1+(vec3(ns(q2+vec3(e,0,0)),ns(q2+vec3(0,e,0)),ns(q2+vec3(0,0,e)))-z2)/e*.16*k2;g=R*g;N=normalize(N-(g-N*dot(g,N)));
+ c*=.62+.76*a;c*=1.+clamp(s,-.5,.5)*.5;float l=max(dot(N,L),0.);gl_FragColor=vec4(pow(c*(vec3(1.,.97,.92)*l*1.7+vec3(.055,.085,.12)),vec3(.86)),1.);return;}
+if(kind>4.5){gl_FragColor=vec4(1.,.96,.88,pow(max(N.z,0.),9.)*.75);return;}
+if(kind>3.5){gl_FragColor=vec4(1.);return;}
+if(kind>2.5){c=s<.5?vec3(.86,.89,.92):s<1.5?vec3(.95,.62,.16)*(.6+.8*ns(p*26.)):s<2.5?vec3(.07,.17,.50):s<3.5?vec3(.035,.04,.05):s<4.5?vec3(.50,.54,.60):s<5.5?vec3(.05,.30,.78):vec3(.25,.45,.85);
+ if(s>1.5&&s<2.5&&fine>.5){vec2 w=fract(p.xy*vec2(20.,20.));c=mix(c,vec3(.45,.58,.8),step(.91,max(w.x,w.y))*.6);}float l=max(dot(N,L),0.),sp=pow(max(dot(reflect(-L,N),vec3(0,0,1)),0.),24.);gl_FragColor=vec4(pow(c*(l*1.15+.22)+sp*.25,vec3(.86))*dim,1.);return;}
+if(kind>1.5){float la=p.z+.015*(ns(p*6.)-.5);c=mix(vec3(.22,.42,.66),vec3(.42,.68,.86),.5+.5*sin(la*9.+1.));c=mix(c,vec3(.2,.4,.66),smoothstep(.65,1.,abs(la))*.6);
+ vec3 q=vec3(p.xy*3.,p.z*22.);float w=ns(q+3.)*.6+ns(q*2.1)*.4;c+=.55*smoothstep(.66,.86,w)*(smoothstep(.2,.4,abs(p.z))-smoothstep(.6,.8,abs(p.z)));
+ float ds=length((p-normalize(vec3(.7,-.6,-.36)))*vec3(1.,1.,2.));c*=1.-.35*smoothstep(.3,.12,ds);}
+else if(kind>.5){float e=ns(p*5.)*.6+ns(p*13.)*.4;float cap=smoothstep(-.12,.02,-p.z+.4*(e-.5)+.12);
+ float k=fine>.5?cell(p*11.+1.6*vec3(ns(p*4.),ns(p*4.+9.),ns(p*4.+19.))):.3;vec3 can=mix(vec3(.66,.65,.60),vec3(.76,.74,.69),smoothstep(.0,.5,k)*.7+.3*e);vec3 pk=mix(vec3(.93,.80,.74),vec3(.97,.91,.87),e);
+ float st=ns(vec3(p.x*16.+p.y*9.,p.y*4.,p.z*5.));pk*=1.-.42*smoothstep(.68,.84,st)*smoothstep(-.95,-.3,-abs(p.z+.45)-.2);c=mix(can,pk,cap);}
+else{float a=ns(p*7.)*.5+ns(p*19.)*.3+ns(p*41.)*.2;c*=.72+.56*a;c*=1.+s*2.6;}
+if(fine>.5&&kind<1.5){float f=kind>.5?11.:24.,b=kind>.5?.10:.30,e=.02;vec3 q=p*f;float z=ns(q);vec3 g=vec3(ns(q+vec3(e,0,0)),ns(q+vec3(0,e,0)),ns(q+vec3(0,0,e)))-z;if(fine>1.5){vec3 q3=q*4.3;float z3=ns(q3);g=g*.8+(vec3(ns(q3+vec3(e,0,0)),ns(q3+vec3(0,e,0)),ns(q3+vec3(0,0,e)))-z3)*.6;q3*=3.1;z3=ns(q3);g+=(vec3(ns(q3+vec3(e,0,0)),ns(q3+vec3(0,e,0)),ns(q3+vec3(0,0,e)))-z3)*.4;}g=R*(g/e);N=normalize(N-b*(g-N*dot(g,N)));}
+float d=max(dot(N,L),0.);d=kind>1.5?pow(d,.8):d;vec3 r=c*(d*1.35+.075);if(kind>1.5)r+=vec3(.15,.4,.6)*pow(1.-max(N.z,0.),3.)*d;gl_FragColor=vec4(pow(r,vec3(.86))*dim,1.);}`);
+const line=prog(`attribute vec3 A,B;attribute vec3 Q;uniform mat3 V;uniform vec4 K;uniform vec2 px;uniform vec3 O;uniform float sc,w,flat_;varying float t,dz;
+vec4 pj(vec3 q){return vec4(q.x*K.x,q.y*K.y,flat_>.5?0.:-q.z*1.001-.02,-q.z);}
+void main(){t=Q.z;vec3 qa=V*(A*sc)+O,qb=V*(B*sc)+O;float n=-.004;if(qa.z>n&&qb.z>n){gl_Position=vec4(2,2,2,1);dz=0.;return;}
+if(qa.z>n)qa=mix(qb,qa,(n-qb.z)/(qa.z-qb.z));else if(qb.z>n)qb=mix(qa,qb,(n-qa.z)/(qb.z-qa.z));
+dz=length(Q.y<.5?qa:qb);vec4 a=pj(qa),b=pj(qb),c=Q.y<.5?a:b;vec2 d=(b.xy/b.w-a.xy/a.w)*px;d=length(d)>1e-5?normalize(d):vec2(1,0);c.xy+=vec2(-d.y,d.x)*Q.x*w/px*c.w;gl_Position=c;}`,
+`precision highp float;varying float t,dz;uniform vec4 C;uniform float E;uniform vec2 cut;void main(){if(dz<cut.x||dz>=cut.y)discard;float d=fract(E-t);gl_FragColor=vec4(C.rgb,C.a*mix(1.,.28,pow(d,.6)));}`);
+const star=prog(`attribute vec4 P;uniform mat3 V;uniform vec4 K;uniform float dp;varying float b;void main(){vec3 q=V*P.xyz;b=P.w;gl_Position=q.z>-.05?vec4(2,2,2,1):vec4(q.x*K.x,q.y*K.y,-q.z*.9999,-q.z);gl_PointSize=dp*(.8+1.5*P.w*P.w);}`,
+`precision mediump float;varying float b;void main(){gl_FragColor=vec4(vec3(.8,.9,1.)*(.2+.6*b),1.);}`);
+const buf=(d,t=gl.ARRAY_BUFFER)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,gl.STATIC_DRAW);return b};
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+const dir=()=>{const z=rnd()*2-1,a=rnd()*TAU,r=Math.sqrt(1-z*z);return[r*Math.cos(a),r*Math.sin(a),z]};
+
+// icosphere: coarse levels reuse the first vertices, so one buffer serves near and far
+const g=(1+Math.sqrt(5))/2,nrm=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)};
+const vs=[[-1,g,0],[1,g,0],[-1,-g,0],[1,-g,0],[0,-1,g],[0,1,g],[0,-1,-g],[0,1,-g],[g,0,-1],[g,0,1],[-g,0,-1],[-g,0,1]].map(nrm);
+let fs=[0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1];
+const lod={};for(let l=1;l<=5;l++){const c=new Map(),f=[],mid=(a,b)=>{const k=a<b?a*20000+b:b*20000+a;if(!c.has(k)){c.set(k,vs.length);vs.push(nrm([0,1,2].map(j=>vs[a][j]+vs[b][j])))}return c.get(k)};
+ for(let i=0;i<fs.length;i+=3){const[a,b,d]=[fs[i],fs[i+1],fs[i+2]],x=mid(a,b),y=mid(b,d),z=mid(d,a);f.push(a,x,z,b,y,x,d,z,y,x,y,z)}fs=f;if(l==3||l==5)lod[l]={n:fs.length,b:buf(new Uint16Array(fs),gl.ELEMENT_ARRAY_BUFFER)}}
+const build=m=>{sd=(m?m.i:40)*7919+31;const n=vs.length,out=new Float32Array(n*7),pos=[],alb=new Float32Array(n);
+ const small=m&&m.name!='Triton',prot=small&&m.name=='Proteus',ner=small&&m.name=='Nereid';
+ const ax=!small?[1,1,1]:m.ax||[1,.72+rnd()*.2,.62+rnd()*.2],mx=Math.max(...ax);
+ const lump=small?Array.from({length:9},()=>({v:dir(),f:1.2+rnd()*2.6,p:rnd()*TAU,a:(ner?.008:prot?.006:m.ax?.026:.042)*(.5+rnd())})):[];
+ const faces=prot?Array.from({length:15},(_,k)=>{const z=1-2*(k+.5)/15,a=k*2.39996,r=Math.sqrt(1-z*z);return{v:nrm([r*Math.cos(a)+rnd()*.25,r*Math.sin(a)+rnd()*.25,z]),d:.885+rnd()*.05}}):[];
+ const cr=small?Array.from({length:75},()=>({v:dir(),r:.05+.30*Math.pow(rnd(),3.2)})):[];if(prot)cr.push({v:nrm([.55,-.75,.2]),r:.56});
+ vs.forEach((u,i)=>{let r=1;if(prot){let s=0;for(const f of faces){const c=u[0]*f.v[0]+u[1]*f.v[1]+u[2]*f.v[2];if(c>.1)s+=Math.pow(c/f.d,34)}r=Math.pow(s,-1/34)}
+  for(const l of lump)r+=l.a*Math.sin((u[0]*l.v[0]+u[1]*l.v[1]+u[2]*l.v[2])*l.f*2+l.p);
+  for(const c of cr){const d=Math.acos(Math.min(1,u[0]*c.v[0]+u[1]*c.v[1]+u[2]*c.v[2]))/c.r;if(d<1.5){const k=c.r*(c.r>.5?.24:.2),y=d<1?k*(1.25*d*d-1):k*.25*(1-sst(1,1.5,d));r+=y;alb[i]+=y*.35}}
+  pos.push([0,1,2].map(j=>u[j]*r*ax[j]/mx))});
+ const N=vs.map(()=>[0,0,0]);for(let i=0;i<fs.length;i+=3){const[a,b,c]=[pos[fs[i]],pos[fs[i+1]],pos[fs[i+2]]],p=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],q=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],x=[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];for(let k=0;k<3;k++)for(let j=0;j<3;j++)N[fs[i+k]][j]+=x[j]}
+ pos.forEach((p,i)=>out.set([...p,...nrm(N[i]),alb[i]],i*7));return buf(out)};
+// telescope: tube along +x, solar wings along y, logo on the +z face. colours: 0 white 1 gold 2 solar 3 black 4 steel 5 logo blue 6 glass
+const scope=deep=>{const o=[],tri=(a,b,c,k)=>{const p=b.map((x,i)=>x-a[i]),q=c.map((x,i)=>x-a[i]),n=nrm([p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]]);for(const v of[a,b,c])o.push(...v,...n,k)};
+ const quad=(a,b,c,d,k)=>{tri(a,b,c,k);tri(a,c,d,k)};
+ const box=(x0,x1,y0,y1,z0,z1,k)=>{const v=(i,j,l)=>[i?x1:x0,j?y1:y0,l?z1:z0];quad(v(0,0,1),v(1,0,1),v(1,1,1),v(0,1,1),k);quad(v(0,1,0),v(1,1,0),v(1,0,0),v(0,0,0),k);quad(v(1,0,0),v(1,1,0),v(1,1,1),v(1,0,1),k);quad(v(0,0,1),v(0,1,1),v(0,1,0),v(0,0,0),k);quad(v(0,1,1),v(1,1,1),v(1,1,0),v(0,1,0),k);quad(v(0,0,0),v(1,0,0),v(1,0,1),v(0,0,1),k)};
+ const cone=(x0,r0,x1,r1,k,inn,n=40)=>{for(let i=0;i<n;i++){const f=(x,r,j)=>[x,r*Math.cos(j*TAU/n),r*Math.sin(j*TAU/n)],a=f(x0,r0,i),b=f(x1,r1,i),c=f(x1,r1,i+1),d=f(x0,r0,i+1);inn?quad(a,b,c,d,k):quad(d,c,b,a,k)}};
+ const F=deep?.31:.27;
+ box(-.30,.10,-.19,.19,-.19,.19,0);box(-.44,-.30,-.17,.17,-.17,.17,1);box(-.50,-.44,-.12,.12,-.12,.12,4);
+ cone(.10,.21,.14,.21,1);cone(.10,0,.10,.21,1,1);cone(.14,.20,deep?.34:.60,.23,deep?3:4);if(deep)cone(.34,.23,.62,F,4);
+ for(const x of deep?[.2,.34]:[.2,.36,.52])cone(x,.235,x+.015,.235,deep?1:0);
+ cone(.60,F-.02,.63,F,0);cone(.63,F,.63,F-.02,4);cone(.63,F-.02,.22,.18,3,1);cone(.24,.15,.24,0,6);cone(.27,.05,.27,0,3);
+ for(const g of[-1,1]){box(-.22,-.20,Math.min(g*.19,g*.3),Math.max(g*.19,g*.3),-.01,.01,4);const n=deep?3:2,w=(.95-.3)/n;for(let k=0;k<n;k++){const a=g*(.3+k*w),b=g*(.3+(k+1)*w-.015);box(-.36,-.06,Math.min(a,b),Math.max(a,b),-.008,.008,2)}}
+ const dish=(x,y,z,q)=>{box(x-.01,x+.01,y-.01,y+.01,Math.min(z,z-.1*Math.sign(z)),Math.max(z,z-.1*Math.sign(z)),4);const g=Math.sign(z);for(let i=0;i<24;i++){const f=(r,h,j)=>[x+r*Math.cos(j*TAU/24),y+r*Math.sin(j*TAU/24),z+g*h];tri(f(0,0,0),f(q,q*.35,i),f(q,q*.35,i+1),0);tri(f(0,-.004,0),f(q,q*.35-.004,i+1),f(q,q*.35-.004,i),0)}};
+ dish(-.38,.08,.27,.10);if(deep){dish(-.2,0,-.29,.11);box(-.26,0,-.06,.06,-.25,-.19,4)}else dish(-.1,0,-.28,.08);
+ const Z=.194,t=(a,b,c,k=5)=>tri([...a,Z],[...b,Z],[...c,Z],k),ln=(x0,y0,x1,y1,w=.011)=>{const l=Math.hypot(x1-x0,y1-y0),a=-(y1-y0)/l*w,b=(x1-x0)/l*w;quad([x0-a,y0-b,Z],[x1-a,y1-b,Z],[x1+a,y1+b,Z],[x0+a,y0+b,Z],5)};
+ t([-.20,.02],[-.06,.02],[-.11,.145]);t([-.245,.02],[-.17,.02],[-.165,.09]);t([-.045,.02],[.04,.02],[-.055,.10]);
+ ln(-.19,-.135,-.19,-.015);ln(-.19,-.025,-.13,-.025);ln(-.13,-.015,-.13,-.085);ln(-.19,-.077,-.13,-.077);ln(-.085,-.135,-.005,-.015,.013);ln(-.085,-.015,-.005,-.135,.013);
+ return{b:buf(new Float32Array(o)),n:o.length/7}};
+for(const m of C){const k=scope(m.i==17);m.mesh=k.b;m.n=k.n}
+for(const m of M)m.mesh=build(m);const ball=build(null);
+const SEG=320;for(const m of ALL){const d=[];for(let k=0;k<SEG;k++){const a=onOrbit(m,k/SEG*TAU),b=onOrbit(m,(k+1)/SEG*TAU);for(const[s,e]of[[-1,0],[1,0],[-1,1],[1,0],[1,1],[-1,1]])d.push(...a,...b,s,e,(k+e*.999)/SEG)}m.orb=buf(new Float32Array(d))}
+sd=99;const stars=buf(new Float32Array(Array.from({length:800},()=>[...dir(),Math.pow(rnd(),3)]).flat()));
+
+// ---------- state
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let trueO=false,trueK=0,mode='orbits',sel=null,real=false,t=0.2,play=!still,yaw=-.35,pitch=.3,R=390000,goal=R,spin=0,turn=rx(-1.9),sizeK=0,W=1,H=1,dpr=1,hits=[],last=0;
+const tan=Math.tan(rad(17.5)),fit=()=>Math.min(W/H,1.25)*tan/1.12;
+const rate=()=>TAU*Math.sqrt((R*.9)**3/6.8365e6)/86400/24*Math.pow(2,+$("#speed").value); // days per second: an orbit at the edge of the view takes about 24 s
+const spanTxt=d=>d>=700?(d/365.25).toFixed(1)+' years':d>=2?Math.round(d)+' days':d*24>=1.5?(d*24).toFixed(d*24<10?1:0)+' hours':Math.round(d*1440)+' minutes';
+const lab=[...ALL,{name:'Neptune'}].map(m=>{const s=document.createElement('span');s.textContent=m.name;$('#labels').append(s);s.w=0;s.side=0;return s});
+
+const SUN0=nrm([-.62,.5,.62]);
+const sunLab=document.createElement('span');sunLab.textContent='Sun';$('#labels').append(sunLab);
+const drawBody=(mesh,o)=>{gl.useProgram(body.p);gl.bindBuffer(gl.ARRAY_BUFFER,mesh);for(const[a,n,f]of[['P',3,0],['N',3,12],['S',1,24]]){gl.enableVertexAttribArray(body[a]);gl.vertexAttribPointer(body[a],n,gl.FLOAT,false,28,f)}
+ gl.uniformMatrix3fv(body.R,false,tp(o.rot));gl.uniform4f(body.T,...o.T);gl.uniform4f(body.K,...o.K);gl.uniform3f(body.Lt,...(o.L||SUN0));gl.uniform3f(body.C,...(o.tint||[1,1,1]));gl.uniform1f(body.kind,o.kind||0);gl.uniform1f(body.fine,+(o.fine||0));gl.uniform1f(body.dim,o.dim??1);
+ if(o.idx){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.idx.b);gl.drawElements(gl.TRIANGLES,o.idx.n,gl.UNSIGNED_SHORT,0);return}
+ if(o.n){gl.drawArrays(gl.TRIANGLES,0,o.n);return}
+ const l=lod[o.fine?5:3];gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,l.b);gl.drawElements(gl.TRIANGLES,l.n,gl.UNSIGNED_SHORT,0)};
+const put=(s,x,y,o,cls)=>{s.style.opacity=o;s.className=cls||'';s.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`};
+const kindOf=m=>m.craft?3:m.name=='Triton'?1:0;
+
+const orbits=dt=>{
+ sunLab.style.opacity=0;trueK+=((trueO?1:0)-trueK)*Math.min(1,dt*5);if(Math.abs(trueK-(trueO?1:0))<.004)trueK=trueO?1:0;R*=Math.pow(goal/R,Math.min(1,dt*4));if(play)t+=dt*rate();
+ const V=mul(rx(pitch-Math.PI/2),rz(yaw)),K=[H/W/tan,1/tan,0,0],D=R/fit(),half=H/2;
+ gl.disable(gl.DEPTH_TEST);gl.useProgram(star.p);gl.bindBuffer(gl.ARRAY_BUFFER,stars);gl.enableVertexAttribArray(star.P);gl.vertexAttribPointer(star.P,4,gl.FLOAT,false,0,0);gl.uniformMatrix3fv(star.V,false,tp(V));gl.uniform4f(star.K,...K);gl.uniform1f(star.dp,dpr);gl.drawArrays(gl.POINTS,0,800);
+ gl.enable(gl.DEPTH_TEST);
+ const pxPer=half/tan,nr=Math.max(24764/D,(5-3.8*trueK)/pxPer),big=nr*pxPer;
+ drawBody(ball,{rot:mul(mul(V,TILT),rz(spin*.25)),T:[0,0,-1,nr],K,kind:2,fine:big>30});
+ hits=[];const todo=[];
+ for(const m of ALL){const apx=m.apo/D*pxPer;m.vis=sst(15,24,apx)*(1-sst(2.5,3.45,m.apo/R));if(m.vis<.02)continue;
+  const E=m.E=kepler(m,t),q=ap(V,onOrbit(m,E).map(x=>x*m.a/D));q[2]-=1;if(q[2]>-.06){m.vis*=.999;m.q=null}else m.q=q}
+ for(const m of ALL)if(m.vis>=.02&&m.q){const q=m.q,big0=(m.craft?19:3.6+9.5*Math.pow(m.d/2705,.42))*(sel==m?1.45:1)*(.5+.5*m.vis),pr=Math.max(1.2,big0*(1-trueK)+(m.craft?0:m.d/2/D*pxPer/-q[2])*trueK),dotty=pr<2;
+  drawBody(dotty?ball:m.mesh,{n:dotty?0:m.n,rot:m.craft?mul(mul(V,m.R),rz(m.E+m.aim)):mul(V,mul(rz(spin*.5+m.i),rx(.4))),T:[...q,pr*-q[2]/pxPer],K,tint:m.tint?.map(x=>x*1.35),kind:dotty?4:kindOf(m),fine:pr>14&&!m.craft&&trueK>.5,dim:sel&&sel!=m?.6:1});
+  const x=W/2+q[0]/-q[2]*pxPer,y=half-q[1]/-q[2]*pxPer;hits.push({m,x,y});
+  const beh=q[2]<-1&&Math.hypot(x-W/2,y-half)<big;if(!beh)todo.push({m,x,y,pr})}
+ gl.useProgram(line.p);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+ gl.uniformMatrix3fv(line.V,false,tp(V));gl.uniform4f(line.K,...K);gl.uniform2f(line.px,W,H);gl.uniform3f(line.O,0,0,-1);gl.uniform1f(line.flat_,0);gl.uniform2f(line.cut,0,1e9);
+ for(const m of ALL)if(m.vis>=.02){gl.bindBuffer(gl.ARRAY_BUFFER,m.orb);for(const[a,f]of[['A',0],['B',12],['Q',24]]){gl.enableVertexAttribArray(line[a]);gl.vertexAttribPointer(line[a],3,gl.FLOAT,false,36,f)}
+  gl.uniform1f(line.sc,m.a/D);gl.uniform1f(line.w,sel==m?2.8:1.5);gl.uniform1f(line.E,m.E/TAU);gl.uniform4f(line.C,...(m.col||(m.ret?RET:PRO)),m.vis*(sel&&sel!=m?.35:.95));gl.drawArrays(gl.TRIANGLES,0,SEG*6)}
+ gl.depthMask(true);gl.disable(gl.BLEND);
+ // labels: each keeps its side until it would collide
+ const used=[];lab.forEach(s=>{s.on=false;s.w=s.w||s.offsetWidth});
+ const nl=lab[18];if(big>34){put(nl,W/2-nl.w/2,half-9,1,'sel');used.push([W/2-nl.w/2,half-9,nl.w])}else{put(nl,W/2-nl.w/2,half+big+3,.9);used.push([W/2-nl.w/2,half+big+3,nl.w])}nl.on=true;
+ todo.sort((a,b)=>(b.m==sel)-(a.m==sel)||b.m.d-a.m.d);
+ for(const{m,x,y,pr}of todo){const s=lab[m.i],c=[[x+pr+5,y-9],[x-pr-5-s.w,y-9],[x-s.w/2,y+pr+3],[x-s.w/2,y-pr-21]];
+  for(let k=0;k<4;k++){const j=(s.side+k)%4,[a,b]=c[j];if(a<2||a+s.w>W-2||b<44||b>H-18||used.some(u=>a<u[0]+u[2]+3&&a+s.w+3>u[0]&&Math.abs(b-u[1])<17))continue;s.side=j;s.on=true;used.push([a,b,s.w]);put(s,a,b,m.vis*(sel&&sel!=m?.6:1),m==sel?'sel':'');break}}
+ lab.forEach(s=>{if(!s.on)s.style.opacity=0});
+ const r='1 second = '+spanTxt(rate());if($('#rate').textContent!=r)$('#rate').textContent=r};
+
+const shapes=dt=>{
+ sunLab.style.opacity=0;gl.enable(gl.DEPTH_TEST);sizeK+=((real?1:0)-sizeK)*Math.min(1,dt*5);hits=[];lab.forEach(s=>s.style.opacity=0);
+ const K=[2/W,2/H,0,1];
+ if(sel){const r=Math.min(W,H)*(sel.craft?.5:.41);drawBody(sel.mesh,{n:sel.n,rot:sel.craft?mul(turn,ry(Math.sin(spin*.5)*.35)):mul(turn,rz(spin*.35)),T:[0,0,0,1],K:[2*r/W,2*r/H,0,1],tint:sel.tint,kind:kindOf(sel),fine:true});return}
+ const c=W>H*1.9?8:4,n=16/c,cw=W/c,top=8,ch=(H-top-8)/n,r=Math.min(cw*.43,(ch-26)*.46);
+ for(const m of M){const x=(m.i%c+.5)*cw,y=top+Math.floor(m.i/c)*ch+(ch-22)/2,q=Math.max(r*((1-sizeK)+sizeK*m.d/2705),.9);
+  drawBody(m.mesh,{rot:mul(turn,rz(spin*.45+m.i)),T:[(x-W/2)/q,(H/2-y)/q,0,1],K:[2*q/W,2*q/H,0,1],tint:m.tint,kind:kindOf(m),fine:q>14});
+  const s=lab[m.i];s.w=s.w||s.offsetWidth;put(s,x-s.w/2,top+(Math.floor(m.i/c)+1)*ch-21,1);hits.push({m,x,y})}};
+
+// ---------- surface view: stand on a moon, or look through a telescope
+const SUN=nrm([.25,-1,0]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const at=(m,t)=>onOrbit(m,kepler(m,t)).map(x=>x*m.a);
+let lookY=0,lookP=.2,fov=.8,fovG=.8,aim=false,site=null,target=null,z=0,zG=1,slew=1,from=null,ox=0,oy=0,seen=null;
+const WIDE=.8,el=m=>Math.max(rad(17),Math.asin(24764/m.a)*.78);
+const frame=(m,t)=>{const p=at(m,t),D=Math.hypot(...p),d=p.map(x=>-x/D);let h=ap(m.R,[0,0,1]);if(dot(h,SUN)<0)h=h.map(x=>-x);const a=el(m),S=Math.sin(a),c=Math.cos(a),u=d.map((x,i)=>x*S+h[i]*c),f=d.map((x,i)=>x*c-h[i]*S),q=cross(f,u);return{p,D,d,u,B:[...q,...u,...f.map(x=>-x)]}};
+const RN=100,AN=240;let gIdx=null,gBuf=null;
+const land=m=>{ // an imagined landscape: craters and hills for the small moons, dimpled ice for Triton
+ if(!gIdx){const x=[];for(let i=0;i<RN-1;i++)for(let j=0;j<AN;j++){const a=i*AN+j,b=i*AN+(j+1)%AN;x.push(a,b,a+AN,b,b+AN,a+AN)}gIdx={b:buf(new Uint16Array(x),gl.ELEMENT_ARRAY_BUFFER),n:x.length}}
+ sd=m.i*991+77;for(let i=0;i<5;i++)rnd();const ice=m.name=='Triton',Rc=230+2300*Math.sqrt(m.d/2705);
+ const cr=[];while(cr.length<(ice?14:190)){const a=rnd()*TAU,q=3+130*Math.pow(rnd(),1.3),R=.5+11*Math.pow(rnd(),3.5)*(.3+q/90);if(q>R*1.5+1)cr.push([q*Math.cos(a),q*Math.sin(a),R])}
+ const w=Array.from({length:9},(_,k)=>{const a=rnd()*TAU,f=.035*Math.pow(1.5,k);return[Math.cos(a)*f,Math.sin(a)*f,rnd()*TAU,(ice?.035:.085)/f*.35]});
+ const H=(x,z)=>{const q=Math.hypot(x,z);let y=0,c=0;for(const k of w)y+=k[3]*Math.sin(x*k[0]+z*k[1]+k[2]);if(ice)y+=.5*Math.abs(Math.sin(x*.21+Math.sin(z*.16)*1.6)*Math.sin(z*.24+Math.sin(x*.13)*1.5));
+  y*=sst(0,26,q);for(const k of cr){const dx=x-k[0],dz=z-k[1],l=k[2]*1.6;if(dx>l||dx<-l||dz>l||dz<-l)continue;const e=Math.hypot(dx,dz)/k[2];if(e<1.6)c+=k[2]*(e<1?.24*(1.35*e*e-1):.084*(1-sst(1,1.6,e)))}return[y+c-q*q/2/Rc,c]};
+ const y0=H(0,0)[0]+1.7,o=new Float32Array(RN*AN*7);
+ for(let i=0;i<RN;i++){const q=i?.35*Math.pow(400,i/(RN-1)):0;for(let j=0;j<AN;j++){const x=q*Math.cos(j/AN*TAU),z=q*Math.sin(j/AN*TAU),e=.04+q*.012,[y,c]=H(x,z);o.set([x,y-y0,z,...nrm([H(x-e,z)[0]-H(x+e,z)[0],2*e,H(x,z-e)[0]-H(x,z+e)[0]]),c],(i*AN+j)*7)}}
+ if(gBuf)gl.deleteBuffer(gBuf);gBuf=buf(o);
+ const rocks=Array.from({length:ice?9:46},()=>{const a=rnd()*TAU,q=4.5+42*rnd()*rnd(),x=q*Math.cos(a),z=q*Math.sin(a),k=.07+.75*Math.pow(rnd(),4)*Math.min(1,q/14);return{x,y:H(x,z)[0]-y0+k*.3,z,k,r:mul(ry(rnd()*6),rx(rnd()*6)),b:M[[0,2,4,5,9,10,12,15][rnd()*8|0]].mesh}});
+ site={m,rocks};
+ // start at a moment when the Sun lights both the ground and the side of Neptune you see
+ let best=-9,bt=t;for(let k=0;k<160;k++){const T=t+m.P*k/160,f=frame(m,T),v=Math.min(dot(SUN,f.u)*1.4,-dot(SUN,f.d)+.1);if(v>best){best=v;bt=T}}t=bt;lookY=0;lookP=el(m)*.8;fov=fovG=WIDE;aim=false};
+const starry=(V,K)=>{gl.disable(gl.DEPTH_TEST);gl.useProgram(star.p);gl.bindBuffer(gl.ARRAY_BUFFER,stars);gl.enableVertexAttribArray(star.P);gl.vertexAttribPointer(star.P,4,gl.FLOAT,false,0,0);gl.uniformMatrix3fv(star.V,false,tp(V));gl.uniform4f(star.K,...K);gl.uniform1f(star.dp,dpr*1.25);gl.drawArrays(gl.POINTS,0,800);gl.enable(gl.DEPTH_TEST)};
+const gRate=()=>sel.P/(sel.craft?240:120)*Math.pow(2,+$('#speed').value);
+// through the lens: the camera sits at the telescope. z 0 = wide, with orbits; 1 = target fills the lens; 2 = its surface
+const LW=.85,tRad=()=>target?target.d/2:24764,tPos=T=>target?at(target,T):[0,0,0],tDist=()=>{const a=at(sel,t),b=tPos(t);return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])};
+const zRange=()=>Math.log(LW*.7*tDist()/tRad()),lvl=()=>zG<.5?0:zG<1.5?1:2;
+const goTo=x=>{from=seen;slew=from?0:1;z=0;zG=1;ox=oy=0;target=x;turn=rx(-1.9)};
+const near=gl.createBuffer(),NS=170,nd=new Float32Array(NS*2*54);
+const ownOrbit=(m,E,P,V,D)=>{let k=0,a=null,ta=0;for(let i=-NS;i<=NS;i++){const u=i/NS,dE=Math.PI*Math.sign(u)*Math.pow(Math.abs(u),5),b=ap(V,onOrbit(m,E+dE).map((x,j)=>(x*m.a-P[j])/D)),tb=dE/TAU;if(a)for(const[s,e]of[[-1,0],[1,0],[-1,1],[1,0],[1,1],[-1,1]]){nd.set(a,k);nd.set(b,k+3);nd[k+6]=s;nd[k+7]=e;nd[k+8]=e?tb:ta;k+=9}a=b;ta=tb}gl.bindBuffer(gl.ARRAY_BUFFER,near);gl.bufferData(gl.ARRAY_BUFFER,nd,gl.DYNAMIC_DRAW)};
+const lens=dt=>{
+ const P=at(sel,t),D=tDist(),td=tPos(t).map((x,i)=>(x-P[i])/D);
+ if(slew<1)slew=Math.min(1,slew+dt/1.1);else z+=Math.max(-.55,Math.min(.55,(zG-z)*3))*dt;
+ if(slew==1&&still)z=zG;
+ const e=sst(0,1,slew),f=slew<1?nrm(td.map((x,i)=>x*e+from[i]*(1-e)+(i==2?.02*e*(1-e):0))):td;seen=f;
+ const rt=nrm(cross(f,[0,0,1])),up=cross(rt,f),wo=Math.max(0,1-z)**2,off=wo>0&&(ox||oy),V=mul(off?mul(rx(-oy*wo),ry(ox*wo)):rx(0),[...rt,...up,...f.map(x=>-x)]);
+ const rad0=Math.min(W,H)/2,lf=LW*Math.exp(-zRange()*Math.min(z,1))/Math.pow(5,Math.max(0,z-1)),px=rad0*.95/lf,K=[2*px/W,2*px/H,0,0],scr=q=>[W/2+q[0]/-q[2]*px,H/2-q[1]/-q[2]*px];
+ starry(V,K);gl.disable(gl.DEPTH_TEST);
+ const ND=Math.hypot(...P),nq=ap(V,P.map(x=>-x/ND)),nr=Math.max(24764/ND*px,2.5),np=nq[2]<-.05?scr(nq):[-9e3,-9e3],grp=TG(sel);
+ const list=M.filter(m=>(grp.includes(m)||m.apo<sel.a)&&(m.apo>sel.a||m.apo/ND*px>7)),O=ap(V,P.map(x=>-x/D));
+ if(target)ownOrbit(target,kepler(target,t),P,V,D);
+ const lines=(lo,hi)=>{gl.useProgram(line.p);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform4f(line.K,...K);gl.uniform2f(line.px,W,H);gl.uniform1f(line.flat_,1);gl.uniform2f(line.cut,lo,hi);
+  for(const m of list){const own=m==target;gl.bindBuffer(gl.ARRAY_BUFFER,own?near:m.orb);for(const[a,f]of[['A',0],['B',12],['Q',24]]){gl.enableVertexAttribArray(line[a]);gl.vertexAttribPointer(line[a],3,gl.FLOAT,false,36,f)}
+   gl.uniformMatrix3fv(line.V,false,own?[1,0,0,0,1,0,0,0,1]:tp(V));gl.uniform3f(line.O,...(own?[0,0,0]:O));gl.uniform1f(line.sc,own?1:m.a/D);gl.uniform1f(line.w,own?2.6:1.5);gl.uniform1f(line.E,own?1:kepler(m,t)/TAU);
+   gl.uniform4f(line.C,...(m.ret?RET:PRO),own?1:target?.5:.85);gl.drawArrays(gl.TRIANGLES,0,own?NS*12:SEG*6)}gl.disable(gl.BLEND)};
+ lines(ND/D,1e9);gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
+ if(nq[2]<-.02)drawBody(ball,{rot:target?mul(mul(V,TILT),rz(spin*.1)):mul(turn,rz(spin*.12)),T:[...nq,nr/px],K,kind:2,fine:nr>12});
+ gl.disable(gl.DEPTH_TEST);lines(0,ND/D);gl.enable(gl.DEPTH_TEST);
+ const objs=[];for(const m of ALL)if(m!=sel){const d=at(m,t).map((x,i)=>x-P[i]),Q=Math.hypot(...d),own=m==target,q=own&&slew==1&&!off?[0,0,-1]:ap(V,d.map(x=>x/Q));if(q[2]>-.05)continue;const[x,y]=scr(q);if(Math.abs(x-W/2)>W||Math.abs(y-H/2)>H)continue;
+  if(!own&&Q>ND&&Math.hypot(x-np[0],y-np[1])<nr)continue;if(!own&&!list.includes(m)&&!m.craft)continue;objs.push({m,x,y,Q,own,r:Math.max(m.craft?11:m.d/2/Q*px,own?3:2)})}
+ objs.sort((a,b)=>a.own-b.own||b.Q-a.Q);
+ for(const o of objs){gl.clear(gl.DEPTH_BUFFER_BIT);const q=o.r;if(q>4e3)continue;drawBody(q<3.1?ball:o.m.mesh,{n:q<3.1?0:o.m.n,rot:o.m.craft?POSE:mul(turn,rz(o.own?spin*.12:o.m.i)),T:[(o.x-W/2)/q,(H/2-o.y)/q,0,1],K:[2*q/W,2*q/H,0,1],tint:o.m.tint,kind:q<3.1?4:kindOf(o.m),fine:q>14?(z>1.15?2:1):0})}
+ const used=[],say=(s,x,y,R,o,c)=>{for(const[a,b]of[[x+R+6,y-9],[x-R-6-s.w,y-9],[x-s.w/2,y+R+4],[x-s.w/2,y-R-22]]){const far=Math.max(...[a,a+s.w].flatMap(i=>[b,b+18].map(j=>Math.hypot(i-W/2,j-H/2))));if(far>rad0*.93||used.some(u=>a<u[0]+u[2]+3&&a+s.w+3>u[0]&&Math.abs(b-u[1])<17))continue;used.push([a,b,s.w]);put(s,a,b,o,c);return}};
+ if(!target?z<.9:nr<rad0)say(lab[18],...np,nr,1,target?'':'sel');
+ for(const o of objs.sort((a,b)=>b.own-a.own||b.r-a.r))if(!o.own||z<.9)say(lab[o.m.i],o.x,o.y,o.r,o.own?1:.85,o.own?'sel':'');
+ const el0=$('#dist'),hid=target&&D>ND&&Math.acos(Math.min(1,-dot(td,P)/ND))<24764/ND,x=`Distance now: ${km(D)}. Zoom: ${Math.max(1,LW/lf)<10?(LW/lf).toFixed(1):Math.round(+(LW/lf).toPrecision(2)).toLocaleString('en')}×${hid?'. Seen through Neptune':''}`;if(el0&&el0.textContent!=x)el0.textContent=x};
+const ground=dt=>{hits=[];lab.forEach(s=>{s.style.opacity=0;s.w=s.w||s.offsetWidth});sunLab.style.opacity=0;if(play)t+=dt*gRate();
+ const rt='1 second = '+spanTxt(gRate());if($('#rate').textContent!=rt)$('#rate').textContent=rt;
+ if(sel.craft)return lens(dt);
+ if(site?.m!=sel)land(sel);
+ const F=frame(sel,t);fov*=Math.pow(fovG/fov,Math.min(1,dt*4));if(aim){const k=Math.min(1,dt*5);lookY+=(0-lookY)*k;lookP+=(el(sel)-lookP)*k}
+ const turnL=mul(rx(-lookP),ry(lookY)),V=mul(turnL,F.B),ty=fov*Math.min(1,H/W),K=[H/W/ty,1/ty,0,0],px=H/2/ty,L=ap(V,SUN);
+ const scr=q=>[W/2+q[0]/-q[2]*px,H/2-q[1]/-q[2]*px];
+ starry(V,K);
+ const nq=ap(V,F.d),ns=Math.max(24764/F.D,2.2/px),np=nq[2]<-.05?scr(nq):[-9e3,-9e3],npx=ns*px,sky=[];
+ for(const m of ALL)if(m!=sel){const d=at(m,t).map((x,i)=>x-F.p[i]),D=Math.hypot(...d),u=d.map(x=>x/D),q=ap(V,u);if(q[2]>-.08)continue;const tr=m.craft?0:m.d/2/D*px,[x,y]=scr(q);if(Math.hypot(x-np[0],y-np[1])<npx+8&&(D>F.D||tr<1.5))continue;sky.push({m,q,D,x,y,up:dot(u,F.u),r:Math.max(tr,m.craft?11:1.7)})}
+ sky.push({q:nq,D:F.D,x:np[0],y:np[1],up:.5,nep:1});sky.sort((a,b)=>b.D-a.D);
+ if(L[2]<-.05){const s=3/px*-L[2];gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);drawBody(ball,{rot:rx(0),T:[...L,s*13],K,kind:5});gl.disable(gl.BLEND);drawBody(ball,{rot:rx(0),T:[...L,s],K,kind:4});gl.enable(gl.DEPTH_TEST)}
+ for(const o of sky){gl.clear(gl.DEPTH_BUFFER_BIT);if(o.nep){if(nq[2]<.6)drawBody(ball,{rot:mul(mul(V,TILT),rz(spin*.1)),T:[...nq,ns],K,kind:2,fine:true,L})}
+  else drawBody(o.m.mesh,{n:o.m.n,rot:o.m.craft?POSE:mul(V,rz(o.m.i)),T:[...o.q,o.r/px*-o.q[2]],K,tint:o.m.tint?.map(x=>x*1.6),kind:kindOf(o.m),L:o.m.craft||o.r<3?SUN0:L,fine:o.r>14})}
+ gl.clear(gl.DEPTH_BUFFER_BIT);const G=1/8,hi=ap(turnL,[0,1,0]),lf=Math.max(0,.42-dot(L,hi)),Lg=nrm(L.map((x,i)=>x+hi[i]*lf)),tint=sel.tint.map(x=>x*(sel.i==7?.85:.8));drawBody(gBuf,{rot:turnL,T:[0,0,0,G],K,kind:6,idx:gIdx,tint:sel.i==7?[.92,.82,.77]:tint,L:Lg});
+ for(const b of site.rocks){drawBody(b.b,{rot:mul(turnL,b.r),T:[...ap(turnL,[b.x*G,b.y*G,b.z*G]),b.k*G],K,kind:0,tint:sel.i==7?[.85,.78,.74]:tint,L:Lg,fine:b.k>.25})}
+ const used=[],dip=-.02,say=(s,x,y,r,o)=>{for(const[a,b]of[[x+r+5,y-9],[x-r-5-s.w,y-9],[x-s.w/2,y-r-21]]){if(a<2||a+s.w>W-2||b<6||b>H-18||used.some(u=>a<u[0]+u[2]+3&&a+s.w+3>u[0]&&Math.abs(b-u[1])<17))continue;used.push([a,b,s.w]);put(s,a,b,o);return}};
+ if(nq[2]<-.05){const s=lab[18];if(npx>34){const y=np[1]-npx*.35;if(y>0&&y<H){put(s,np[0]-s.w/2,y,1,'sel');used.push([np[0]-s.w/2,y,s.w])}}else say(s,...np,npx,1)}
+ sunLab.w=sunLab.w||sunLab.offsetWidth;if(L[2]<-.05&&dot(SUN,F.u)>dip)say(sunLab,...scr(L),8,1);
+ for(const o of sky.filter(o=>!o.nep&&o.up>.03).sort((a,b)=>(b.m.craft||0)-(a.m.craft||0)||b.r-a.r))say(lab[o.m.i],o.x,o.y,o.r,.9)};
+
+const size=()=>{const b=$('#stage').getBoundingClientRect();if(!b.width||!b.height)return;W=b.width;H=b.height;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;paint(0)};
+const paint=dt=>{gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.008,.039,.063,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);(mode=='orbits'?orbits:mode=='ground'?ground:shapes)(dt)};
+const loop=n=>{const dt=Math.min(.05,(n-last)/1000||0);last=n;if(play)spin+=dt;paint(dt);requestAnimationFrame(loop)};
+
+// ---------- panel
+const km=x=>x>=1e6?(x/1e6).toFixed(1)+' million km':Math.round(x).toLocaleString('en')+' km';
+const lvUi=()=>document.querySelectorAll('.lv').forEach((b,i)=>b.setAttribute('aria-pressed',lvl()==i));
+const TG=m=>m.i==16?M.slice(0,8):M.slice(8);
+const skyTxt=m=>{const w=p=>2*Math.asin(24764/p)*180/Math.PI,a=w(m.a),x=a/.52,big=x>=1.5?`about ${Math.round(x)} times as wide as our Moon looks from Earth`:x>=.7?'about as wide as our Moon looks from Earth':`only about ${x<.095?x.toFixed(2):x.toFixed(1)} times as wide as our Moon looks from Earth`;return `${m.e>.6?'On average, Neptune':'Neptune'} looks ${big}${m.e>.6?`, but it grows to ${Math.round(w(m.a*(1-m.e))/.52)} times at closest approach`:''}. `.trim()};
+const ui=()=>{const o=mode=='orbits',gr=mode=='ground';$('#mGround').setAttribute('aria-pressed',gr);$('#lens').hidden=!(gr&&sel.craft);$('#views').hidden=gr;$('#orbReal').hidden=!o;$('#orbReal').setAttribute('aria-pressed',trueO);$('#mOrbits').setAttribute('aria-pressed',o);$('#mShapes').setAttribute('aria-pressed',mode=='shapes');
+ $('#orbitCtl').hidden=!gr&&(!o||!!sel);$('#shapeCtl').hidden=o||!!sel;$('#card').hidden=!sel;
+ $('#same').setAttribute('aria-pressed',!real);$('#real').setAttribute('aria-pressed',real);$('#play').textContent=play?'Pause':'Play';
+ document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r==goal));
+ document.querySelectorAll('#chips button').forEach((b,i)=>b.setAttribute('aria-pressed',ALL[i]==sel));
+ $('#hint').innerHTML=o?'<b><i style="background:var(--pro)"></i>with Neptune’s spin</b><b><i style="background:var(--ret)"></i>backwards</b><b><i style="background:#4d8fff"></i><i style="background:#b273ff"></i>PSP telescopes</b>':'';
+ $('#note').textContent=gr?(sel.craft?'Drag to look or turn, pinch to zoom. Sizes and distances are to scale; small moons are dots. Fine detail is imagined.':'Drag to look around, pinch to zoom. Neptune’s size in the sky is real; tiny moons and telescopes are enlarged. The ground is imagined and brightened.'):sel?'':o&&trueO?'Real size: Neptune, the moons and the distances are all to the same scale. Anything too small to see is kept as a white dot so you can find it. The PSP mission is fictional.':o?'Drag to turn, pinch or scroll to zoom, tap a moon. Orbit size, stretch and tilt are real. Which way the outer orbits point and where moons start are illustrative; moons and telescopes are enlarged. The PSP mission is fictional.':'Tap a moon to look closer. Naiad to Larissa, Proteus and Triton follow Voyager 2; the other nine shapes are guesses.';
+ if(sel){const m=sel,ax=m.ax&&m.sure&&m.name!='Triton';$('#card').innerHTML=`<div class="top"><h2 class="${m.craft?'psp':''}">${m.name}</h2><div class="row"><button id="prev" aria-label="Previous moon">‹</button><button id="next" aria-label="Next moon">›</button><button id="close" aria-label="Back to all moons">×</button></div></div>
+ ${gr?(m.craft?`<p id="dist"></p><div id="tg" class="row"><button data-t="-1">Neptune</button>${TG(m).map(x=>`<button data-t="${x.i}">${x.name}</button>`).join('')}</div>`:`<p>${skyTxt(m)}</p>`):`${m.craft?`<dl><div><dt>Orbit radius</dt><dd>${km(m.a)}</dd></div><div><dt>One orbit</dt><dd>${m.P<700?m.P.toFixed(1)+' days':(m.P/365.25).toFixed(1)+' years'}</dd></div><div><dt>Halfway between</dt><dd>${m.between}</dd></div></dl><p><b>Targets:</b> ${m.targets}.</p><p><b>Mission:</b> ${m.job}</p>`:`<dl><div><dt>${ax?'Size, km':'Width'}</dt><dd>${ax?m.ax.join('×'):(m.sure||m.name=='Hippocamp'?'':'about ')+Math.round(m.d).toLocaleString('en')+' km'}</dd></div><div><dt>Average distance</dt><dd>${km(m.a)}</dd></div><div><dt>One orbit</dt><dd>${m.P<2?(m.P*24).toFixed(1)+' hours':m.P<700?m.P.toFixed(m.P<10?1:0)+' days':(m.P/365.25).toFixed(1)+' years'}</dd></div>
+ <div><dt>Direction</dt><dd style="color:var(--${m.ret?'ret':'pro'})">${m.ret?'Backwards':'Forwards'}</dd></div><div><dt>Tilt</dt><dd>${m.inc<1?'under 1':m.inc.toFixed(0)}°</dd></div><div><dt>First seen</dt><dd>${m.name=='Hippocamp'?'2004 images, found 2013':m.yr}</dd></div></dl>
+ <p>${m.note}</p>`}`}
+ <div id="acts" class="row">${gr?(m.craft?['Orbits','Close-up','Surface'].map((x,i)=>`<button class="lv" aria-pressed="${lvl()==i}">${x}</button>`).join(''):`<button id="near">${fovG<WIDE*.9?'Wide view':'Zoom on Neptune'}</button>`):`<button id="stand">${m.craft?'Look through it':'Surface view'}</button>`}<button id="swap">${gr&&m.craft?'Leave':o?(m.craft?'See it up close':'See its shape'):'See its orbit'}</button></div>`;
+  if(gr){document.querySelectorAll('.lv').forEach((b,i)=>b.onclick=()=>{zG=i;if(i)ox=oy=0;lvUi()});if(!m.craft)$('#near').onclick=()=>{if(fovG<WIDE*.9){fovG=WIDE;aim=false;lookY=0;lookP=el(m)*.8}else{fovG=Math.min(WIDE*.85,24764/at(m,t).reduce((a,x)=>Math.hypot(a,x),0)*2.4);aim=true}ui()};
+   if(m.craft)document.querySelectorAll('#tg button').forEach(b=>{const x=M[+b.dataset.t]||null;b.setAttribute('aria-pressed',x==target);b.onclick=()=>{const l=$('#tg').scrollLeft;goTo(x);ui();$('#tg').scrollLeft=l}})}
+  else $('#stand').onclick=()=>{mode='ground';pick(m)};
+  const go=k=>pick(ALL[(m.i+k+18)%18]);$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1);$('#close').onclick=()=>{if(gr)mode='orbits';pick(null)};$('#swap').onclick=()=>{mode=o?'shapes':'orbits';pick(m)}}};
+const POSE=mul(mul(rx(.35),ry(-.6)),rz(.35));
+const pick=m=>{if(m?.craft)turn=POSE;else if(sel?.craft)turn=rx(-1.9);if(m!=sel||mode!='ground'){site=null;fovG=WIDE;if(m?.craft){seen=null;goTo(m.i==16?null:M[8]);zG=0}}if(mode=='ground'&&m?.craft)turn=rx(-1.9);sel=m;if(m)goal=m.view||Math.max(122000,m.apo*(m.i>8?.9:1.04));ui();if(m){const b=$('#chips').children[m.i];$('#chips').scrollTo({left:b.offsetLeft-$('#chips').offsetLeft-60})}};
+$('#chips').innerHTML=ALL.map(m=>`<button style="--c:${m.css?m.css+';order:-1':`var(--${m.ret?'ret':'pro'})`}">${m.name}</button>`).join('');
+[...$('#chips').children].forEach((b,i)=>b.onclick=()=>pick(sel==ALL[i]&&mode!='ground'?null:ALL[i]));
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{goal=+b.dataset.r;ui()});
+$('#mOrbits').onclick=()=>{mode='orbits';pick(sel)};$('#mGround').onclick=()=>{if(mode!='ground'){mode='ground';pick(sel||M[7])}};$('#mShapes').onclick=()=>{mode='shapes';pick(null)};
+for(const[k,v]of[['#uiOff',true],['#uiOn',false]])$(k).onclick=()=>{document.body.classList.toggle('clean',v);$(v?'#uiOn':'#uiOff').focus({preventScroll:true})};
+$('#orbReal').onclick=()=>{trueO=!trueO;ui()};$('#same').onclick=()=>{real=false;ui()};$('#real').onclick=()=>{real=true;ui()};$('#play').onclick=()=>{play=!play;ui()};
+
+// ---------- touch and mouse
+const pt=new Map();let moved=0,gap=0;
+const zoom=f=>{if(mode=='ground'){if(sel.craft){if(slew<1)return;const k=-Math.log(f);z=zG=Math.max(0,Math.min(2.2,z+(z<1?k/zRange():k/Math.log(5))));lvUi();return}fov=fovG=Math.max(.0008,Math.min(1.1,fov*f));const b=$('#near');if(b)b.textContent=fovG<WIDE*.9?'Wide view':'Zoom on Neptune';return}goal=R=Math.min(1.2e8,Math.max(45000,R*f));document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',false))};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(!pt.size)moved=0;pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0};
+cv.onpointermove=e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pt.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+ if(pt.size==2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap&&mode!='shapes')zoom(gap/d);gap=d;moved+=9;return}
+ if(mode=='orbits'){yaw+=dx*.007;pitch=Math.max(-1.55,Math.min(1.55,pitch+dy*.007))}else if(mode=='ground'&&!sel.craft){aim=false;const k=2*fov/Math.max(W,H);lookY-=dx*k;lookP=Math.max(-1.2,Math.min(1.5,lookP+dy*k))}else if(mode=='ground'&&z<.6){const k=LW*Math.exp(-zRange()*z)/Math.min(W,H)*2;ox-=dx*k;oy=Math.max(-1.4,Math.min(1.4,oy+dy*k))}else turn=mul(mul(rx(dy*.01),ry(dx*.01)),turn)};
+cv.onpointerup=e=>{if(pt.size==1&&moved<9){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,h=hits.map(h=>({...h,d:Math.hypot(h.x-x,h.y-y)})).sort((a,b)=>a.d-b.d)[0];if(h&&h.d<(mode=='orbits'?32:75))pick(h.m);else if(mode=='orbits'&&sel)pick(null)}pt.delete(e.pointerId);gap=0};
+cv.onpointercancel=e=>{pt.delete(e.pointerId);gap=0};
+cv.addEventListener('wheel',e=>{e.preventDefault();if(mode!='shapes')zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.003))},{passive:false});
+document.fonts?.ready.then(()=>lab.forEach(s=>s.w=0));
+ui();const ro=new ResizeObserver(size);ro.observe($('#stage'));requestAnimationFrame(loop);
+}}</script></body></html>
